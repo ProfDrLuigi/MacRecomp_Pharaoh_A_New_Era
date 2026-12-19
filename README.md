@@ -6,9 +6,9 @@ An Apple Silicon wrapper for the Windows Steam edition of Pharaoh: A New Era, bu
 - **Wrapper version** — 1.0.1.
 - **Requirements** — Apple Silicon, macOS 26.6 or later, and a legally obtained Steam installation of the supported build. Allow approximately 6 GB of free storage for the local import.
 
-## Installation
+## Download and installation
 
-1. Open `Pharaoh A New Era Wrapper.app`.
+1. Download the wrapper ZIP from [Releases](https://github.com/ProfDrLuigi/MacRecomp_Pharaoh_A_New_Era/releases/latest), extract it and open `Pharaoh A New Era Wrapper.app`.
 2. Select your original game installation directory, typically `Steam/steamapps/common/Pharaoh A New Era`. It must contain `Pharaoh.exe`, `UnityPlayer.dll`, `Pharaoh_Data` and `MonoBleedingEdge`.
 3. Wait for the import to finish. The wrapper verifies the contents against the supported build, copies the required files to your local profile and applies the compatibility patch there.
 4. Choose your resolution, display mode and optional MetalFX scaling in the launcher, then select **Play**.
@@ -25,9 +25,17 @@ The original installation remains intact. After import, the game runs locally in
 - Local saves, configuration and faster native shutdown with mods disabled.
 - Optional experimental BepInEx 5 managed mod loader, with local import and folder management.
 
+## Screenshots
+
+![Pharaoh main menu with the Metal HUD](screenshots/main-menu.png)
+
+<img src="screenshots/launcher.png" width="420" alt="Native macOS launcher, including the BepInEx mod controls" />
+
+![Gameplay in Nubt with MetalFX spatial upscaling](screenshots/gameplay-metalfx.png)
+
 ## Mods and custom maps
 
-The launcher includes **Import Mods…**, **Open Mods Folder** and an **Enable BepInEx mods (experimental)** checkbox. Select the root directory of an existing BepInEx 5 installation containing `BepInEx/core`, `BepInEx/plugins` and any optional `ModResources` or mod configuration files. Imported mods are stored in the wrapper's local `Mods` directory. Existing files are retained during subsequent imports. Update or remove individual plugins in Finder while the game is closed.
+The launcher includes **Import Mods…**, **Open Mods Folder** and an **Enable BepInEx mods (experimental)** checkbox. Select the root directory of an existing BepInEx 5 installation containing `BepInEx/core`, `BepInEx/plugins` and any optional `ModResources` or mod configuration files. The wrapper creates its writable mod directories automatically on first launch at `~/Library/Application Support/PCNative/Pharaoh A New Era/Mods`, including `BepInEx/core`, `BepInEx/plugins`, `BepInEx/config` and `ModResources`. Imported mods are stored there. Existing files are retained during subsequent imports. Update or remove individual plugins in Finder while the game is closed.
 
 Managed plugins run through the Unity Mono runtime. Compatibility depends on the plugin and its dependencies, especially when it patches methods at runtime using Harmony or MonoMod. Keep mods disabled for a clean launch or to troubleshoot a plugin. If a mod causes startup trouble, uncheck the mod option in the launcher.
 

@@ -398,6 +398,11 @@ int main(int argc, char **argv) {
             return fail(localized(@"Das Spiel läuft bereits.", @"The game is already running."), interactive);
 
 #if PHARAOH_WRAPPER
+        for (NSString *relative in @[@"BepInEx/core", @"BepInEx/plugins", @"BepInEx/config", @"ModResources"]) {
+            NSURL *directory = [PharaohModsFolder(state) URLByAppendingPathComponent:relative isDirectory:YES];
+            if (![fm createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:&error])
+                return fail(error.localizedDescription, interactive);
+        }
         if (importOnly && !importSource && !modSource) return fail(@"--import-only requires --import or --import-mods", NO);
         NSURL *game = PharaohImportedGame(bundle, state, importSource, interactive, importSource != nil, &error);
         if (!game) return error ? fail(error.localizedDescription, interactive) : 0;

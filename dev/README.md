@@ -151,7 +151,7 @@ The mod host includes the fix for Mono's probes for in-memory AOT sidecars
 (`data-<hex>.dll`), which must return ERROR_MOD_NOT_FOUND when no translated
 native module exists. `build_mod_bootstrap.py` compiles the managed bootstrap
 against the exact Unity assemblies and inserts the startup call into the
-verified native assembly's CoreSceneManager.Awake. The mod loader starts only
+verified native assembly's CoreSceneManager.Awake. The launcher automatically creates the local Mods directory and its BepInEx core, plugins, config and ModResources directories. The mod loader starts only
 when explicitly enabled in the launcher. It loads a user-supplied BepInEx 5
 installation from the writable local Mods directory and uses the managed
 chainloader; Doorstop and Windows native injection DLLs are unnecessary.
