@@ -1,0 +1,12 @@
+.DS_Store
+*.app/
+*.7z
+*.iso
+*.bsdiff
+*.dll
+*.exe
+*.dylib
+GameData/
+Mods/
+ShaderCache/
+__pycache__/

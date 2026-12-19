@@ -1,0 +1,21 @@
+diff --git a/runtime/kernel32.c b/runtime/kernel32.c
+index 7b53c3e..266252c 100644
+--- a/runtime/kernel32.c
++++ b/runtime/kernel32.c
+@@ -170,6 +170,16 @@ static u64 load_library(const char *name) {
+         rt_log("LoadLibrary(%s): not recompiled with this program; add it to the recompile command (tools/ps5_deps.py)", name);
+         last_error = 126; return 0;   // ERROR_MOD_NOT_FOUND
+     }
++    // Mono's in-memory assemblies probe for a native AOT image named data-<hex>.dll.
++    // There is no native image for such an assembly unless it was explicitly translated.
++    // Returning a pseudo-module here makes Mono dereference a nonexistent AOT file-info export.
++    if (!h && !strncasecmp(name, "data-", 5)) {
++        size_t digits = strspn(name + 5, "0123456789abcdefABCDEF");
++        if (digits && !strcasecmp(name + 5 + digits, ".dll")) {
++            last_error = 126;
++            return 0;
++        }
++    }
+     // Explicit app-local paths refer to real modules. Optional native images
+     // such as Mono AOT sidecars must take their regular missing-DLL path.
+     if (!h && (!strncasecmp(name, "C:\\wintomac\\", 12) || !strncasecmp(name, "C:/wintomac/", 12))) {

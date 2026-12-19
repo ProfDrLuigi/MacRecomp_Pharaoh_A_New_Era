@@ -1,1 +1,56 @@
-# MacRecomp_Pharaoh_A_New_Era
+# Pharaoh: A New Era — MacRecomp
+
+An Apple Silicon wrapper for the Windows Steam edition of Pharaoh: A New Era, built with PCNative and a native Metal graphics backend.
+
+- **Supported game build** — 1.5 (2023-11-21a), Unity 2019.4.38f1.
+- **Wrapper version** — 1.0.1.
+- **Requirements** — Apple Silicon, macOS 26.6 or later, and a legally obtained Steam installation of the supported build. Allow approximately 6 GB of free storage for the local import.
+
+## Installation
+
+1. Open `Pharaoh A New Era Wrapper.app`.
+2. Select your original game installation directory, typically `Steam/steamapps/common/Pharaoh A New Era`. It must contain `Pharaoh.exe`, `UnityPlayer.dll`, `Pharaoh_Data` and `MonoBleedingEdge`.
+3. Wait for the import to finish. The wrapper verifies the contents against the supported build, copies the required files to your local profile and applies the compatibility patch there.
+4. Choose your resolution, display mode and optional MetalFX scaling in the launcher, then select **Play**.
+
+The original installation remains intact. After import, the game runs locally in its offline profile. No Windows compatibility application or running Steam client is required. Steam-dependent online features are unavailable.
+
+## Features
+
+- ARM64 recompiled game host with Direct3D 11-to-Metal rendering.
+- English and German launcher, following the macOS language preference.
+- Fullscreen and windowed presentation, including Retina and custom display sizes exposed by the system.
+- Optional MetalFX spatial upscaling at 1.5× or 2× and a Metal HUD toggle.
+- Persistent shader cache, corrected mouse coordinates and an additional 50 FPS limit in the original graphics settings.
+- Local saves, configuration and faster native shutdown with mods disabled.
+- Optional experimental BepInEx 5 managed mod loader, with local import and folder management.
+
+## Mods and custom maps
+
+The launcher includes **Import Mods…**, **Open Mods Folder** and an **Enable BepInEx mods (experimental)** checkbox. Select the root directory of an existing BepInEx 5 installation containing `BepInEx/core`, `BepInEx/plugins` and any optional `ModResources` or mod configuration files. Imported mods are stored in the wrapper's local `Mods` directory. Existing files are retained during subsequent imports. Update or remove individual plugins in Finder while the game is closed.
+
+Managed plugins run through the Unity Mono runtime. Compatibility depends on the plugin and its dependencies, especially when it patches methods at runtime using Harmony or MonoMod. Keep mods disabled for a clean launch or to troubleshoot a plugin. If a mod causes startup trouble, uncheck the mod option in the launcher.
+
+The existing PANE mod pack was tested with this wrapper. BepInEx discovered 43 plugin entries, reported numerous applied patches, and the game rendered its menu. Individual gameplay effects remain unverified. The supplied custom-font configuration reported an empty filename, and the mod-enabled test hung during shutdown. BepInEx support remains experimental.
+
+Custom campaign and map files can be placed in the corresponding `Campaign`, `Campaign Sandbox` and `Custom Maps` directories under the imported `GameData` folder.
+
+## Local files
+
+The wrapper uses the following directory for imported game data, saves, mods and caches.
+
+```text
+~/Library/Application Support/PCNative/Pharaoh A New Era/
+```
+
+The `Launcher.plist` file stores launcher preferences. `ShaderCache` holds persistent graphics conversion data. `Player.log` contains the last interactive game's output; BepInEx writes its own log under `Mods/BepInEx` when disk logging is enabled.
+
+The intro video is skipped because the native host does not implement Windows Media Foundation. Other video playback and all later campaign stages have not been comprehensively tested.
+
+## Development
+
+The `dev/` directory contains the game-specific source and packaging scripts. The scripts are mirrored from `ports/pharaoh-a-new-era` in the PCNative source tree. Build them in that tree, where the shared runtime and tooling are available. For a PCNative revision without the Mono AOT loader fix, the corresponding source patch is included as `dev/mono-aot-loader.patch`. The build uses the [PCNative](https://github.com/ProfDrLuigi/PCNative) runtime, a locally staged exact game version and the pinned dependencies described in `dev/README.md` and `dev/inputs.json`.
+
+Original game files, personal saves, installed mods and compiled game binaries are excluded from this source repository. The local wrapper requires a matching original installation on first launch.
+
+Pharaoh: A New Era belongs to its respective rights holders. This project is an unofficial compatibility effort.

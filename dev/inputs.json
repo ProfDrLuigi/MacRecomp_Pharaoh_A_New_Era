@@ -1,0 +1,27 @@
+{
+  "game_version": "1.5 (2023-11-21a)",
+  "unity_version": "2019.4.38f1",
+  "steam_appid": 1351080,
+  "images": {
+    "Pharaoh.exe": "36d86184d071b44fd1693d4d23b7f8eae7fe2b96466f5c608b06634d53bfe107",
+    "UnityPlayer.dll": "a4457dc6e203be4a61171702109f56e18af75f6906d5ef34de829f1be6836666",
+    "mono-2.0-bdwgc.dll": "99bfa9005e2b9d827c31594d8c60e57617e1d647ef84786e42e0e5b2afae825e",
+    "MonoPosixHelper.dll": "7e7f77a50cdc3f8010155605fe2581ef296e57257c7c5b88336c48e61797b8a9",
+    "lib_burst_generated.dll": "9a585753981e1453db1a9d44be8f642446a53874d5c28614db24ffa9d5982053",
+    "Galaxy64.dll": "f92a130c80588db7f2ee38e1e3394c141bbcf5e08cc84a5aa92cdf50663ce593",
+    "GalaxyCSharpGlue.dll": "1b1607dff5e1d7ba1cf44401eff3999cbe2bba504cf7e213a6a735704ed0edd5",
+    "dxgi.dll": "c398c8e2645314e1b6494714e0ace850e130128c9ee56fc8410c82f9f5e3bbe2",
+    "d3d11.dll": "78b94fd001060668888f292cbf27627049612d222da846daa36b9855283ca0d3",
+    "winemetal.dll": "69be0b1b60c6a21c6dce62d69ae18bc25b3af0a65d84fad880e9d4bd1ca00a8f"
+  },
+  "original_steam_library_sha256": "473f5a312b56519f347741b63f3dea590946b96ea40ef3803d5f452c39af2f1e",
+  "deployment_target": "26.6",
+  "managed_and_metadata": {
+    "Pharaoh_Data/Managed/Assembly-CSharp.dll": "8aef1e13196f108625c4a36d55b682a14affe3cc3fbac7a57d93419e8a392a58",
+    "Pharaoh_Data/Managed/Facepunch.Steamworks.Win64.dll": "7f4e025564e9b2dd6ac248727b37c9767212c567b18a422629256737524d23b8",
+    "Pharaoh_Data/Managed/mscorlib.dll": "6b226d4b6bc520438f81a45cb478b0d13d2187ed679936bf9a2b82978198511c",
+    "Pharaoh_Data/globalgamemanagers": "c634c9eb4804ddc44456e21223d0d74d90b36cecfbf2558343af5a011b1450f4",
+    "Version.json": "be5796f68b770625296ee7b232ef01f53577aa16d76fb79af684f4767e166bf3"
+  },
+  "native_assembly_sha256": "92c2dcda62e175b7ab9a4431b7fb5b5d48b14bda9c9d21a307b3f1f6066b9e53"
+}
