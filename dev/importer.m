@@ -1,4 +1,5 @@
 #import "importer.h"
+#import "localization.h"
 #import <CommonCrypto/CommonDigest.h>
 #include <errno.h>
 #include <stdio.h>
@@ -6,8 +7,7 @@
 
 static NSString *const importDomain = @"org.pcnative.pharaoh-import";
 static NSString *const markerName = @".pcnative-pharaoh-import";
-static BOOL isGerman(void) { return [NSLocale.preferredLanguages.firstObject hasPrefix:@"de"]; }
-static NSString *tr(NSString *de, NSString *en) { return isGerman() ? de : en; }
+static NSString *tr(NSString *de, NSString *en) { return PharaohTranslate(de, en); }
 
 static BOOL importError(NSError **error, NSString *message) {
     if (error) *error = [NSError errorWithDomain:importDomain code:1
@@ -192,6 +192,12 @@ static BOOL installGame(NSBundle *bundle, NSURL *state, NSURL *source, NSURL *ga
         [fm removeItemAtURL:stage error:NULL];
     }
     return ok;
+}
+
+NSURL *PharaohReadyGame(NSBundle *bundle, NSURL *state) {
+    NSDictionary *manifest = loadManifest(bundle, NULL);
+    NSURL *game = [state URLByAppendingPathComponent:@"GameData" isDirectory:YES];
+    return manifest && isReady(game, manifest) ? game : nil;
 }
 
 NSURL *PharaohImportedGame(NSBundle *bundle, NSURL *state, NSURL *source,

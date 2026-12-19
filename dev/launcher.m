@@ -6,6 +6,8 @@
 #include <unistd.h>
 #if PHARAOH_WRAPPER
 #import "importer.h"
+#import "localization.h"
+#import <QuartzCore/QuartzCore.h>
 #endif
 
 static NSString *const gameName = @"Pharaoh A New Era";
@@ -13,7 +15,11 @@ static NSString *const guestName = @"Pharaoh.exe";
 static BOOL german;
 
 static NSString *localized(NSString *de, NSString *en) {
+#if PHARAOH_WRAPPER
+    return PharaohTranslate(de, en);
+#else
     return german ? de : en;
+#endif
 }
 
 static int fail(NSString *message, BOOL interactive) {
@@ -143,25 +149,110 @@ static NSTextField *label(NSString *title, NSView *view, NSRect bounds) {
 @end
 
 #if PHARAOH_WRAPPER
-@interface PharaohModControls : NSObject
+static NSColor *pharaohColor(CGFloat r, CGFloat g, CGFloat b) {
+    return [NSColor colorWithSRGBRed:r green:g blue:b alpha:1.0];
+}
+static NSColor *pharaohAccent(void) { return pharaohColor(0.35, 0.66, 0.96); }
+static NSView *pharaohPanel(NSRect frame, NSColor *color, CGFloat radius) {
+    NSView *view = [[NSView alloc] initWithFrame:frame];
+    view.wantsLayer = YES;
+    view.layer.backgroundColor = color.CGColor;
+    view.layer.cornerRadius = radius;
+    return view;
+}
+static NSTextField *pharaohText(NSString *text, NSView *parent, NSRect bounds,
+                                 CGFloat size, NSFontWeight weight, NSColor *color) {
+    NSTextField *field = label(text, parent, bounds);
+    field.font = [NSFont systemFontOfSize:size weight:weight];
+    field.textColor = color;
+    return field;
+}
+static NSView *pharaohCard(NSView *parent, NSRect frame) {
+    NSView *card = pharaohPanel(frame, pharaohColor(0.09, 0.13, 0.19), 12);
+    card.layer.borderColor = [NSColor colorWithWhite:1 alpha:0.11].CGColor;
+    card.layer.borderWidth = 1;
+    [parent addSubview:card];
+    return card;
+}
+static void pharaohDivider(NSView *parent, CGFloat y) {
+    [parent addSubview:pharaohPanel(NSMakeRect(20, y, parent.frame.size.width - 40, 1),
+                                   [NSColor colorWithWhite:1 alpha:0.10], 0)];
+}
+static NSButton *pharaohButton(NSString *title, id target, SEL action, NSView *parent, NSRect frame) {
+    NSButton *button = [NSButton buttonWithTitle:title target:target action:action];
+    button.frame = frame;
+    button.controlSize = NSControlSizeLarge;
+    button.font = [NSFont systemFontOfSize:14 weight:NSFontWeightMedium];
+    [parent addSubview:button];
+    return button;
+}
+
+@interface PharaohWrapperController : NSObject <NSWindowDelegate>
+@property(nonatomic, strong) NSBundle *bundle;
 @property(nonatomic, strong) NSURL *state;
-@property(nonatomic, strong) NSButton *enabled;
+@property(nonatomic, strong) NSURL *game;
+@property(nonatomic, strong) NSWindow *window;
+@property(nonatomic, strong) NSTextField *heading;
+@property(nonatomic, strong) NSArray<NSString *> *titles;
+@property(nonatomic, strong) NSArray<NSView *> *pages;
+@property(nonatomic, strong) NSArray<NSButton *> *navigation;
+@property(nonatomic, strong) NSPopUpButton *presentation;
+@property(nonatomic, strong) PharaohDisplaySelection *display;
+@property(nonatomic, strong) NSSwitch *hud;
+@property(nonatomic, strong) NSSwitch *mods;
+@property(nonatomic, strong) NSTextField *modStatus;
+@property(nonatomic, strong) NSTextField *gameStatus;
+@property(nonatomic, strong) NSButton *openGame;
+@property(nonatomic, strong) NSButton *play;
+- (void)selectPage:(NSButton *)sender;
+- (void)refresh;
+- (void)chooseGame:(id)sender;
+- (void)openGameFolder:(id)sender;
 - (void)importMods:(id)sender;
 - (void)openMods:(id)sender;
+- (void)start:(id)sender;
+- (void)quit:(id)sender;
 @end
-@implementation PharaohModControls
+@implementation PharaohWrapperController
+- (void)selectPage:(NSButton *)sender {
+    NSInteger index = sender.tag;
+    self.heading.stringValue = self.titles[index];
+    for (NSUInteger i = 0; i < self.pages.count; ++i) {
+        self.pages[i].hidden = i != index;
+        NSButton *button = self.navigation[i];
+        button.layer.backgroundColor = i == index ? [pharaohAccent() colorWithAlphaComponent:0.17].CGColor : NSColor.clearColor.CGColor;
+        button.contentTintColor = i == index ? pharaohAccent() : [NSColor colorWithWhite:1 alpha:0.82];
+    }
+}
+- (void)refresh {
+    BOOL installed = PharaohModsInstalled(self.state);
+    self.mods.enabled = installed;
+    if (!installed) self.mods.state = NSControlStateValueOff;
+    self.modStatus.stringValue = installed ? localized(@"BepInEx ist installiert.", @"BepInEx is installed.") :
+        localized(@"Importiere BepInEx 5, um Mods zu aktivieren.", @"Import BepInEx 5 to enable managed mods.");
+    self.gameStatus.stringValue = self.game ? localized(@"Bereit zum Spielen", @"Ready to play") :
+        localized(@"Importiere deine originale Steam-Installation der Version 1.5.", @"Import your original Steam installation of version 1.5.");
+    self.gameStatus.textColor = self.game ? pharaohAccent() : NSColor.secondaryLabelColor;
+    self.openGame.enabled = self.game != nil;
+    self.play.enabled = self.game != nil;
+}
+- (void)chooseGame:(id)sender {
+    NSError *error = nil;
+    NSURL *game = PharaohImportedGame(self.bundle, self.state, nil, YES, YES, &error);
+    if (game) self.game = game;
+    else if (error) fail(error.localizedDescription, YES);
+    [self refresh];
+}
+- (void)openGameFolder:(id)sender { if (self.game) [NSWorkspace.sharedWorkspace openURL:self.game]; }
 - (void)importMods:(id)sender {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.canChooseDirectories = YES;
-    panel.canChooseFiles = NO;
-    panel.allowsMultipleSelection = NO;
+    panel.canChooseDirectories = YES; panel.canChooseFiles = NO; panel.allowsMultipleSelection = NO;
     panel.prompt = localized(@"Mods importieren", @"Import Mods");
     panel.message = localized(@"Wähle den Ordner mit BepInEx und ModResources.", @"Select the folder containing BepInEx and ModResources.");
     if ([panel runModal] != NSModalResponseOK) return;
     NSError *error = nil;
     if (!PharaohImportMods(self.state, panel.URL, &error)) { fail(error.localizedDescription, YES); return; }
-    self.enabled.enabled = YES;
-    self.enabled.state = NSControlStateValueOn;
+    [self refresh]; self.mods.state = NSControlStateValueOn;
 }
 - (void)openMods:(id)sender {
     NSURL *folder = PharaohModsFolder(self.state);
@@ -171,14 +262,131 @@ static NSTextField *label(NSString *title, NSView *view, NSRect bounds) {
     }
     [NSWorkspace.sharedWorkspace openURL:folder];
 }
+- (void)start:(id)sender { if (self.game) [NSApp stopModalWithCode:NSModalResponseOK]; }
+- (void)quit:(id)sender { [NSApp stopModalWithCode:NSModalResponseCancel]; }
+- (BOOL)windowShouldClose:(NSWindow *)sender { [self quit:nil]; return YES; }
 @end
-#endif
 
+static BOOL showWrapperLauncher(NSBundle *bundle, NSArray<NSValue *> *resolutions, NSSize *size,
+                                double *upscale, BOOL *fullscreen, BOOL *hud, BOOL fixedHUD,
+                                NSURL *state, NSURL **game, BOOL *mods) {
+    NSApplication *app = NSApplication.sharedApplication;
+    [app setActivationPolicy:NSApplicationActivationPolicyRegular];
+    PharaohWrapperController *controller = [PharaohWrapperController new];
+    controller.bundle = bundle; controller.state = state; controller.game = *game;
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 870, 600)
+        styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
+        backing:NSBackingStoreBuffered defer:NO];
+    window.title = gameName;
+    window.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    window.releasedWhenClosed = NO;
+    window.delegate = controller; controller.window = window;
+    NSView *root = pharaohPanel(NSMakeRect(0, 0, 870, 600), pharaohColor(0.055, 0.079, 0.116), 0);
+    window.contentView = root;
+    NSView *sidebar = pharaohPanel(NSMakeRect(0, 0, 210, 600), pharaohColor(0.07, 0.13, 0.22), 0);
+    CAGradientLayer *gradient = [CAGradientLayer layer];
+    gradient.frame = sidebar.bounds;
+    gradient.colors = @[(id)pharaohColor(0.10, 0.20, 0.34).CGColor, (id)pharaohColor(0.06, 0.11, 0.19).CGColor];
+    gradient.startPoint = CGPointMake(0, 1); gradient.endPoint = CGPointMake(1, 0);
+    [sidebar.layer insertSublayer:gradient atIndex:0];
+    [root addSubview:sidebar];
+    [root addSubview:pharaohPanel(NSMakeRect(209,0,1,600), [NSColor colorWithWhite:1 alpha:0.10], 0)];
+    NSImageView *icon = [[NSImageView alloc] initWithFrame:NSMakeRect(22, 510, 62, 62)];
+    icon.image = app.applicationIconImage; icon.imageScaling = NSImageScaleProportionallyUpOrDown; [sidebar addSubview:icon];
+    pharaohText(@"Pharaoh", sidebar, NSMakeRect(22, 465, 175, 30), 25, NSFontWeightSemibold, NSColor.whiteColor);
+    pharaohText(@"A New Era", sidebar, NSMakeRect(22, 432, 175, 28), 21, NSFontWeightLight, pharaohAccent());
+    controller.titles = @[localized(@"Spiel", @"Game"), localized(@"Mods", @"Mods"), localized(@"Spieldateien", @"Game files")];
+    NSArray *symbols = @[@"gamecontroller", @"puzzlepiece.extension", @"folder"];
+    NSMutableArray *navigation = [NSMutableArray array];
+    NSMutableArray *pages = [NSMutableArray array];
+    for (NSInteger i = 0; i < controller.titles.count; ++i) {
+        NSButton *button = pharaohButton(controller.titles[i], controller, @selector(selectPage:), sidebar,
+                                         NSMakeRect(18, 372 - i*48, 174, 42));
+        button.bordered = NO; button.alignment = NSTextAlignmentLeft; button.wantsLayer = YES;
+        button.layer.cornerRadius = 8; button.tag = i;
+        button.image = [NSImage imageWithSystemSymbolName:symbols[i] accessibilityDescription:nil];
+        button.imagePosition = NSImageLeft; [navigation addObject:button];
+        NSView *page = [[NSView alloc] initWithFrame:NSMakeRect(238, 92, 604, 446)];
+        [root addSubview:page]; [pages addObject:page];
+    }
+    controller.navigation = navigation; controller.pages = pages;
+    NSString *gameVersion = [bundle objectForInfoDictionaryKey:@"PCNativeGameVersion"];
+    NSString *appVersion = [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    NSColor *mutedColor = [NSColor colorWithWhite:0.70 alpha:1];
+    pharaohText(localized(@"Spielversion ", @"Game version "), sidebar, NSMakeRect(22, 63, 180, 16), 11, NSFontWeightMedium, mutedColor);
+    pharaohText(gameVersion, sidebar, NSMakeRect(22, 44, 180, 16), 11, NSFontWeightMedium, mutedColor);
+    pharaohText([localized(@"App-Version ", @"App version ") stringByAppendingString:appVersion], sidebar, NSMakeRect(22, 24, 180, 16), 11, NSFontWeightMedium, mutedColor);
+    controller.heading = pharaohText(@"", root, NSMakeRect(238, 549, 604, 36), 28, NSFontWeightSemibold, NSColor.whiteColor);
+
+    NSView *displayCard = pharaohCard(pages[0], NSMakeRect(0, 60, 604, 386));
+    pharaohText(localized(@"Anzeige", @"Display"), displayCard, NSMakeRect(22, 343, 560, 24), 17, NSFontWeightSemibold, pharaohAccent());
+    pharaohText(localized(@"Darstellung", @"Display mode"), displayCard, NSMakeRect(22, 293, 330, 24), 14, NSFontWeightMedium, NSColor.whiteColor);
+    controller.presentation = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(361, 289, 220, 30) pullsDown:NO];
+    [controller.presentation addItemsWithTitles:@[localized(@"Fenster", @"Window"), localized(@"Vollbild", @"Fullscreen")]];
+    [controller.presentation selectItemAtIndex:*fullscreen ? 1 : 0]; [displayCard addSubview:controller.presentation];
+    pharaohDivider(displayCard, 268);
+    pharaohText(localized(@"Renderauflösung", @"Render resolution"), displayCard, NSMakeRect(22, 231, 330, 24), 14, NSFontWeightMedium, NSColor.whiteColor);
+    NSPopUpButton *resolution = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(361, 226, 220, 30) pullsDown:NO];
+    NSMenuItem *selection = nil;
+    for (NSValue *value in resolutions) {
+        [resolution addItemWithTitle:resolutionTitle(value.sizeValue)]; resolution.lastItem.representedObject = value;
+        if (NSEqualSizes(value.sizeValue, *size)) selection = resolution.lastItem;
+    }
+    [resolution selectItem:selection]; [displayCard addSubview:resolution]; pharaohDivider(displayCard, 207);
+    pharaohText(@"MetalFX", displayCard, NSMakeRect(22, 170, 330, 24), 14, NSFontWeightMedium, NSColor.whiteColor);
+    NSPopUpButton *scaler = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(361, 165, 220, 30) pullsDown:NO];
+    scaler.autoenablesItems = NO;
+    [scaler addItemsWithTitles:@[localized(@"Aus", @"Off"), localized(@"1,5 ×", @"1.5 ×"), @"2 ×"]];
+    scaler.itemArray[0].representedObject = @1.0; scaler.itemArray[1].representedObject = @1.5; scaler.itemArray[2].representedObject = @2.0;
+    [scaler selectItemAtIndex:*upscale == 2.0 ? 2 : *upscale == 1.5 ? 1 : 0]; [displayCard addSubview:scaler];
+    NSTextField *output = pharaohText(@"", displayCard, NSMakeRect(22, 122, 559, 24), 13, NSFontWeightRegular, mutedColor);
+    controller.display = [PharaohDisplaySelection new]; controller.display.resolution = resolution; controller.display.upscale = scaler; controller.display.output = output;
+    resolution.target = controller.display; resolution.action = @selector(updateOutput:); scaler.target = controller.display; scaler.action = @selector(updateOutput:);
+    [controller.display updateOutput:nil]; pharaohDivider(displayCard, 101);
+    pharaohText(localized(@"Metal-HUD anzeigen", @"Show Metal HUD"), displayCard, NSMakeRect(22, 48, 400, 24), 14, NSFontWeightMedium, NSColor.whiteColor);
+    controller.hud = [[NSSwitch alloc] initWithFrame:NSMakeRect(535, 44, 48, 30)];
+    controller.hud.state = *hud ? NSControlStateValueOn : NSControlStateValueOff; controller.hud.enabled = !fixedHUD; [displayCard addSubview:controller.hud];
+
+    NSView *modsCard = pharaohCard(pages[1], NSMakeRect(0, 220, 604, 226));
+    pharaohText(@"BepInEx 5", modsCard, NSMakeRect(22, 183, 559, 25), 17, NSFontWeightSemibold, pharaohAccent());
+    pharaohText(localized(@"BepInEx-Mods aktivieren (experimentell)", @"Enable BepInEx mods (experimental)"), modsCard,
+                NSMakeRect(22, 129, 505, 28), 14, NSFontWeightMedium, NSColor.whiteColor);
+    controller.mods = [[NSSwitch alloc] initWithFrame:NSMakeRect(535, 126, 48, 30)];
+    controller.mods.state = *mods ? NSControlStateValueOn : NSControlStateValueOff; [modsCard addSubview:controller.mods];
+    controller.modStatus = pharaohText(@"", modsCard, NSMakeRect(22, 89, 559, 22), 13, NSFontWeightRegular, mutedColor);
+    pharaohDivider(modsCard, 73);
+    pharaohButton(localized(@"Mods importieren…", @"Import Mods…"), controller, @selector(importMods:), modsCard, NSMakeRect(22, 21, 264, 34));
+    pharaohButton(localized(@"Mod-Ordner öffnen", @"Open Mods Folder"), controller, @selector(openMods:), modsCard, NSMakeRect(308, 21, 274, 34));
+
+    NSView *filesCard = pharaohCard(pages[2], NSMakeRect(0, 220, 604, 226));
+    pharaohText(localized(@"Spieldateien", @"Game files"), filesCard, NSMakeRect(22, 183, 559, 25), 17, NSFontWeightSemibold, pharaohAccent());
+    controller.gameStatus = pharaohText(@"", filesCard, NSMakeRect(22, 112, 559, 56), 14, NSFontWeightRegular, mutedColor);
+    controller.gameStatus.maximumNumberOfLines = 2;
+    controller.gameStatus.lineBreakMode = NSLineBreakByWordWrapping;
+    pharaohDivider(filesCard, 73);
+    pharaohButton(localized(@"Spieldateien importieren…", @"Import game files…"), controller, @selector(chooseGame:), filesCard, NSMakeRect(22, 21, 264, 34));
+    controller.openGame = pharaohButton(localized(@"Spielordner öffnen", @"Open game folder"), controller, @selector(openGameFolder:), filesCard, NSMakeRect(308, 21, 274, 34));
+
+    [root addSubview:pharaohPanel(NSMakeRect(238, 77, 604, 1), [NSColor colorWithWhite:1 alpha:0.10], 0)];
+    NSButton *quit = pharaohButton(localized(@"Beenden", @"Quit"), controller, @selector(quit:), root, NSMakeRect(581, 21, 119, 38));
+    quit.keyEquivalent = @"\033";
+    controller.play = pharaohButton(localized(@"Starten", @"Play"), controller, @selector(start:), root, NSMakeRect(712, 21, 130, 38));
+    controller.play.bezelColor = pharaohColor(0.13, 0.38, 0.66); controller.play.keyEquivalent = @"\r";
+    [controller refresh]; [controller selectPage:controller.navigation[controller.game ? 0 : 2]];
+    [window center]; [window makeKeyAndOrderFront:nil]; [app activate];
+    NSModalResponse response = [app runModalForWindow:window]; [window orderOut:nil];
+    if (response != NSModalResponseOK) return NO;
+    [controller.display updateOutput:nil];
+    *size = [resolution.selectedItem.representedObject sizeValue];
+    *upscale = [scaler.selectedItem.representedObject doubleValue];
+    *fullscreen = controller.presentation.indexOfSelectedItem == 1;
+    *hud = controller.hud.state == NSControlStateValueOn; *mods = controller.mods.state == NSControlStateValueOn;
+    *game = controller.game;
+    return YES;
+}
+#else
 static BOOL showLauncher(NSBundle *bundle, NSArray<NSValue *> *resolutions, NSSize *size,
                          double *upscale, BOOL *fullscreen, BOOL *hud, BOOL fixedHUD
-#if PHARAOH_WRAPPER
-                         , NSURL *state, BOOL *mods
-#endif
                          ) {
     NSApplication *app = NSApplication.sharedApplication;
     [app setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -241,35 +449,10 @@ static BOOL showLauncher(NSBundle *bundle, NSArray<NSValue *> *resolutions, NSSi
     showHUD.state = *hud ? NSControlStateValueOn : NSControlStateValueOff;
     showHUD.enabled = !fixedHUD;
     [controls addSubview:showHUD];
-#if PHARAOH_WRAPPER
-    [controls setFrameSize:NSMakeSize(348, 310)];
-    for (NSView *view in controls.subviews) {
-        NSRect frame = view.frame;
-        frame.origin.y += 69;
-        view.frame = frame;
-    }
-    __attribute__((objc_precise_lifetime)) PharaohModControls *modControls = [PharaohModControls new];
-    modControls.state = state;
-    NSButton *enableMods = [NSButton checkboxWithTitle:localized(@"BepInEx-Mods aktivieren (experimentell)", @"Enable BepInEx mods (experimental)") target:nil action:NULL];
-    enableMods.frame = NSMakeRect(0, 40, 348, 22);
-    enableMods.enabled = PharaohModsInstalled(state);
-    enableMods.state = *mods && enableMods.enabled ? NSControlStateValueOn : NSControlStateValueOff;
-    modControls.enabled = enableMods;
-    [controls addSubview:enableMods];
-    NSButton *importMods = [NSButton buttonWithTitle:localized(@"Mods importieren…", @"Import Mods…") target:modControls action:@selector(importMods:)];
-    importMods.frame = NSMakeRect(0, 4, 171, 29);
-    [controls addSubview:importMods];
-    NSButton *openMods = [NSButton buttonWithTitle:localized(@"Mod-Ordner öffnen", @"Open Mods Folder") target:modControls action:@selector(openMods:)];
-    openMods.frame = NSMakeRect(177, 4, 171, 29);
-    [controls addSubview:openMods];
-#endif
     alert.accessoryView = controls;
     alert.window.initialFirstResponder = presentation;
     [app activate];
     if ([alert runModal] != NSAlertFirstButtonReturn) return NO;
-#if PHARAOH_WRAPPER
-    *mods = enableMods.state == NSControlStateValueOn;
-#endif
     [displaySelection updateOutput:nil];
     *size = [resolution.selectedItem.representedObject sizeValue];
     *upscale = [scaler.selectedItem.representedObject doubleValue];
@@ -277,6 +460,8 @@ static BOOL showLauncher(NSBundle *bundle, NSArray<NSValue *> *resolutions, NSSi
     *hud = showHUD.state == NSControlStateValueOn;
     return YES;
 }
+
+#endif
 
 static BOOL prepareRuntime(NSURL *game, NSURL *runtime, NSError **error) {
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -338,6 +523,9 @@ int main(int argc, char **argv) {
         NSBundle *bundle = NSBundle.mainBundle;
         NSFileManager *fm = NSFileManager.defaultManager;
         german = [NSLocale.preferredLanguages.firstObject hasPrefix:@"de"];
+#if PHARAOH_WRAPPER
+        PharaohSelectHostLocale(NSLocale.preferredLanguages.firstObject);
+#endif
         NSDictionary<NSString *, NSString *> *inherited = NSProcessInfo.processInfo.environment;
 
         NSURL *state = [[fm URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject
@@ -404,8 +592,11 @@ int main(int argc, char **argv) {
                 return fail(error.localizedDescription, interactive);
         }
         if (importOnly && !importSource && !modSource) return fail(@"--import-only requires --import or --import-mods", NO);
-        NSURL *game = PharaohImportedGame(bundle, state, importSource, interactive, importSource != nil, &error);
-        if (!game) return error ? fail(error.localizedDescription, interactive) : 0;
+        NSURL *game = NULL;
+        if (!interactive || importSource) {
+            game = PharaohImportedGame(bundle, state, importSource, interactive, importSource != nil, &error);
+            if (!game) return error ? fail(error.localizedDescription, interactive) : 0;
+        } else game = PharaohReadyGame(bundle, state);
         if (modSource && !PharaohImportMods(state, modSource, &error)) return fail(error.localizedDescription, interactive);
         if (importOnly) return 0;
 #else
@@ -433,12 +624,12 @@ int main(int argc, char **argv) {
         if (modSource && !overrideMods) mods = YES;
 #endif
         if (interactive) {
-            if (!showLauncher(bundle, resolutions, &size, &upscale, &fullscreen, &hud, overrideHUD != nil
 #if PHARAOH_WRAPPER
-                              , state, &mods
+            if (!showWrapperLauncher(bundle, resolutions, &size, &upscale, &fullscreen, &hud, overrideHUD != nil,
+                                     state, &game, &mods)) return 0;
+#else
+            if (!showLauncher(bundle, resolutions, &size, &upscale, &fullscreen, &hud, overrideHUD != nil)) return 0;
 #endif
-                              ))
-                return 0;
             NSDictionary *saved = @{@"Resolution": [NSString stringWithFormat:@"%.0fx%.0f", size.width, size.height],
                                      @"Fullscreen": @(fullscreen),
                                      @"MetalFXScale": @(upscale),

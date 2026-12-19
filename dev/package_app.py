@@ -21,6 +21,7 @@ DEPS = Path(os.environ.get("PCNATIVE_DEPS_ROOT", "/Volumes/Swap/Recomp-Stuff/PCN
 PROFILE = json.loads((PORT / "inputs.json").read_text())
 APP_NAME = "Pharaoh A New Era"
 APP_VERSION = "1.0.1"
+WRAPPER_VERSION = "1.0.2"
 APP_ID = "org.pcnative.pharaoh-a-new-era"
 DEPLOYMENT_TARGET = PROFILE["deployment_target"]
 STEAM_LIBRARY = "Pharaoh_Data/Plugins/x86_64/steam_api64.dll"
@@ -168,7 +169,7 @@ def package(build, output, deps, wrapper_source=None, patched_assembly=None, boo
             bootstrap_frameworks.unlink()
         run(["/usr/bin/clang", "-arch", "arm64", f"-mmacosx-version-min={DEPLOYMENT_TARGET}",
              "-O2", "-fobjc-arc", str(PORT / "launcher.m"),
-             *(["-DPHARAOH_WRAPPER=1", str(PORT / "importer.m")] if wrapper_source else []),
+             *(["-DPHARAOH_WRAPPER=1", str(PORT / "importer.m"), str(PORT / "localization.m"), "-framework", "QuartzCore"] if wrapper_source else []),
              "-framework", "AppKit",
              "-framework", "CoreGraphics", "-o", str(launcher)])
 
@@ -203,8 +204,8 @@ def package(build, output, deps, wrapper_source=None, patched_assembly=None, boo
             "CFBundleIdentifier": APP_ID,
             "CFBundleExecutable": launcher.name,
             "CFBundlePackageType": "APPL",
-            "CFBundleVersion": APP_VERSION,
-            "CFBundleShortVersionString": APP_VERSION,
+            "CFBundleVersion": WRAPPER_VERSION if wrapper_source else APP_VERSION,
+            "CFBundleShortVersionString": WRAPPER_VERSION if wrapper_source else APP_VERSION,
             "PCNativeGameVersion": PROFILE["game_version"],
             "PCNativeDirectMetal": True,
             "LSMinimumSystemVersion": DEPLOYMENT_TARGET,

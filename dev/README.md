@@ -187,3 +187,18 @@ game rendered its menu after the chainloader ran. Individual gameplay effects
 were not independently tested. The custom-font plugin reported an empty font
 filename. The mod-enabled test also encountered a Mono thread-management wait
 during normal shutdown, so the mod option is marked experimental.
+
+Wrapper 1.0.2 uses a dedicated dark launcher window with a sidebar and separate
+Game, Mods and Game Files pages, matching the layout of the Vancouver 2010
+wrapper. The Game Files page opens automatically on first launch and disables
+Play until an import is complete. Repeat imports use the same validated and
+transactional installation path.
+
+The launcher automatically follows the macOS preferred language. The pinned
+game's localization resources contain English, French, Italian, German and
+Spanish; those same five languages are supported by the launcher and its
+custom import dialogs. Other system languages fall back to English. The game's
+language is managed independently by its own configuration and menu. Locale
+resolution was checked for all five languages and an unsupported Polish locale.
+The new launcher was tested through the Game, Mods and Game Files tabs, and
+launched the game successfully in an existing imported profile.

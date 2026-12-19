@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 
 // The caller holds the same state lock used by the game process.
+NSURL *PharaohReadyGame(NSBundle *bundle, NSURL *state);
 NSURL *PharaohImportedGame(NSBundle *bundle, NSURL *state, NSURL *source,
                           BOOL interactive, BOOL reimport, NSError **error);
 

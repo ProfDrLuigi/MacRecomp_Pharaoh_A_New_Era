@@ -3,22 +3,22 @@
 An Apple Silicon wrapper for the Windows Steam edition of Pharaoh: A New Era, built with PCNative and a native Metal graphics backend.
 
 - **Supported game build** — 1.5 (2023-11-21a), Unity 2019.4.38f1.
-- **Wrapper version** — 1.0.1.
+- **Wrapper version** — 1.0.2.
 - **Requirements** — Apple Silicon, macOS 26.6 or later, and a legally obtained Steam installation of the supported build. Allow approximately 6 GB of free storage for the local import.
 
 ## Download and installation
 
 1. Download the wrapper ZIP from [Releases](https://github.com/ProfDrLuigi/MacRecomp_Pharaoh_A_New_Era/releases/latest), extract it and open `Pharaoh A New Era Wrapper.app`.
-2. Select your original game installation directory, typically `Steam/steamapps/common/Pharaoh A New Era`. It must contain `Pharaoh.exe`, `UnityPlayer.dll`, `Pharaoh_Data` and `MonoBleedingEdge`.
+2. Open **Game files** and select **Import game files…**. Choose your original game installation directory, typically `Steam/steamapps/common/Pharaoh A New Era`. It must contain `Pharaoh.exe`, `UnityPlayer.dll`, `Pharaoh_Data` and `MonoBleedingEdge`.
 3. Wait for the import to finish. The wrapper verifies the contents against the supported build, copies the required files to your local profile and applies the compatibility patch there.
-4. Choose your resolution, display mode and optional MetalFX scaling in the launcher, then select **Play**.
+4. Open **Game**, choose the resolution, display mode and optional MetalFX scaling, then select **Play**.
 
 The original installation remains intact. After import, the game runs locally in its offline profile. No Windows compatibility application or running Steam client is required. Steam-dependent online features are unavailable.
 
 ## Features
 
 - ARM64 recompiled game host with Direct3D 11-to-Metal rendering.
-- English and German launcher, following the macOS language preference.
+- The redesigned launcher uses the macOS preferred language automatically. English, German, French, Italian and Spanish cover all five languages in the supported game build. Other system languages use English. The game language is managed independently in the game.
 - Fullscreen and windowed presentation, including Retina and custom display sizes exposed by the system.
 - Optional MetalFX spatial upscaling at 1.5× or 2× and a Metal HUD toggle.
 - Persistent shader cache, corrected mouse coordinates and an additional 50 FPS limit in the original graphics settings.
@@ -29,13 +29,17 @@ The original installation remains intact. After import, the game runs locally in
 
 ![Pharaoh main menu with the Metal HUD](screenshots/main-menu.png)
 
-<img src="screenshots/launcher.png" width="420" alt="Native macOS launcher, including the BepInEx mod controls" />
+![Native macOS launcher with display and MetalFX settings](screenshots/launcher.png)
+
+![BepInEx mod management](screenshots/launcher-mods.png)
+
+![Game files and import controls](screenshots/launcher-files.png)
 
 ![Gameplay in Nubt with MetalFX spatial upscaling](screenshots/gameplay-metalfx.png)
 
 ## Mods and custom maps
 
-The launcher includes **Import Mods…**, **Open Mods Folder** and an **Enable BepInEx mods (experimental)** checkbox. Select the root directory of an existing BepInEx 5 installation containing `BepInEx/core`, `BepInEx/plugins` and any optional `ModResources` or mod configuration files. The wrapper creates its writable mod directories automatically on first launch at `~/Library/Application Support/PCNative/Pharaoh A New Era/Mods`, including `BepInEx/core`, `BepInEx/plugins`, `BepInEx/config` and `ModResources`. Imported mods are stored there. Existing files are retained during subsequent imports. Update or remove individual plugins in Finder while the game is closed.
+The **Mods** page includes **Import Mods…**, **Open Mods Folder** and an **Enable BepInEx mods (experimental)** switch. Select the root directory of an existing BepInEx 5 installation containing `BepInEx/core`, `BepInEx/plugins` and any optional `ModResources` or mod configuration files. The wrapper creates its writable mod directories automatically on first launch at `~/Library/Application Support/PCNative/Pharaoh A New Era/Mods`, including `BepInEx/core`, `BepInEx/plugins`, `BepInEx/config` and `ModResources`. Imported mods are stored there. Existing files are retained during subsequent imports. Update or remove individual plugins in Finder while the game is closed.
 
 Managed plugins run through the Unity Mono runtime. Compatibility depends on the plugin and its dependencies, especially when it patches methods at runtime using Harmony or MonoMod. Keep mods disabled for a clean launch or to troubleshoot a plugin. If a mod causes startup trouble, uncheck the mod option in the launcher.
 
@@ -51,7 +55,7 @@ The wrapper uses the following directory for imported game data, saves, mods and
 ~/Library/Application Support/PCNative/Pharaoh A New Era/
 ```
 
-The `Launcher.plist` file stores launcher preferences. `ShaderCache` holds persistent graphics conversion data. `Player.log` contains the last interactive game's output; BepInEx writes its own log under `Mods/BepInEx` when disk logging is enabled.
+The `Launcher.plist` file stores graphics and mod preferences. `ShaderCache` holds persistent graphics conversion data. `Player.log` contains the last interactive game's output; BepInEx writes its own log under `Mods/BepInEx` when disk logging is enabled.
 
 The intro video is skipped because the native host does not implement Windows Media Foundation. Other video playback and all later campaign stages have not been comprehensively tested.
 
